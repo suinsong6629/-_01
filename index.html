@@ -33,6 +33,12 @@
         .qa-tile:hover { transform: translateY(-4px); box-shadow: 0 14px 28px -8px var(--tile-a); border-color: var(--tile-a); }
         .qa-tile-text { font-size: 30px; font-weight: 800; color: var(--text-sub); text-align: center; transition: color .18s ease; }
         .qa-tile:hover .qa-tile-text { color: var(--tile-a); }
+        /* 바로가기 타일: 정사각형 (높이 106px 그대로, 너비도 106px) */
+        .qa-grid-2x2 { grid-template-columns: repeat(auto-fill, 106px); justify-content: start; }
+        .qa-grid-2x2 .qa-tile { width: 106px; height: 106px; min-height: 0; padding: 8px 6px; gap: 0; }
+        .qa-grid-2x2 .qa-tile-text { line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+        .qa-grid-2x2 .qa-tile-logo { padding: 10px 8px; }
+        .qa-grid-2x2 .qa-tile-logo img { width: 100%; max-height: 72px; }
         .qa-msg { grid-column: 1 / -1; font-size: 13px; color: var(--text-sub); padding: 8px 2px; }
         .qa-swatch { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0; }
         .qa-swatch.active { border-color: var(--text-main); }
@@ -1721,7 +1727,7 @@
     function isHexColor(c) { return /^#[0-9a-fA-F]{6}$/.test(c); }
     function quickTileFontSize(name) {
         const n = String(name).length;
-        return n <= 5 ? 30 : n <= 7 ? 24 : n <= 10 ? 19 : 16;
+        return n <= 3 ? 26 : n <= 4 ? 22 : n <= 5 ? 17 : n <= 7 ? 14 : 13;
     }
 
     function buildQuickTile(cat, it) {
