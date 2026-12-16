@@ -33,9 +33,13 @@
         .qa-tile:hover { transform: translateY(-4px); box-shadow: 0 14px 28px -8px var(--tile-a); border-color: var(--tile-a); }
         .qa-tile-text { font-size: 30px; font-weight: 800; color: var(--text-sub); text-align: center; transition: color .18s ease; }
         .qa-tile:hover .qa-tile-text { color: var(--tile-a); }
-        /* 바로가기 타일: 정사각형 (높이 106px 그대로, 너비도 106px) */
-        .qa-grid-2x2 { grid-template-columns: repeat(auto-fill, 106px); justify-content: start; }
-        .qa-grid-2x2 .qa-tile { width: 106px; height: 106px; min-height: 0; padding: 8px 6px; gap: 0; }
+        /* 바로가기 타일: 정사각형, 한 줄에 4개를 오른쪽 빈 공간 없이 꽉 채움
+           (카드가 좁으면 3개 → 2개로 자동 전환해서 글자와 로고가 작아지지 않게 함) */
+        .qa-card { container-type: inline-size; }
+        .qa-grid-2x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @container (min-width: 330px) { .qa-grid-2x2 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @container (min-width: 460px) { .qa-grid-2x2 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        .qa-grid-2x2 .qa-tile { width: auto; height: auto; aspect-ratio: 1 / 1; min-height: 0; min-width: 0; padding: 8px 6px; gap: 0; }
         .qa-grid-2x2 .qa-tile-text { line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
         .qa-grid-2x2 .qa-tile-logo { padding: 10px 8px; }
         .qa-grid-2x2 .qa-tile-logo img { width: 100%; max-height: 72px; }
@@ -280,11 +284,11 @@
             </div>
         </div>
         <div class="two-cols qa-two-cols">
-            <div class="glass-card">
+            <div class="glass-card qa-card">
                 <div style="font-size:18px; font-weight:700; margin-bottom:15px;">🖥️ 업무시스템</div>
                 <div class="qa-grid qa-grid-2x2" id="qaWorkGrid"><div class="qa-msg">불러오는 중...</div></div>
             </div>
-            <div class="glass-card">
+            <div class="glass-card qa-card">
                 <div style="font-size:18px; font-weight:700; margin-bottom:15px;">🏢 보험사 전산</div>
                 <div class="qa-grid qa-grid-2x2" id="qaInsurerGrid"><div class="qa-msg">불러오는 중...</div></div>
             </div>
