@@ -47,7 +47,18 @@
         .qa-chip .qa-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .qa-chip:hover { border-color: var(--tile-a); background: var(--tile-bg); transform: translateY(-1px); }
         .qa-text { display: flex; align-items: center; justify-content: center; min-height: 38px; max-height: 96px; padding: 0 10px; border-radius: 12px; background: var(--surface); color: var(--text-main); font-size: 18px; font-weight: 700; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .18s ease, color .18s ease; }
-        .qa-text:hover { background: var(--tile-a); color: var(--tile-fg); }
+        .qa-text:hover { background: var(--tile-h, var(--tile-a)); color: #fff; }
+        /* 순서 변경 모드 */
+        #qaEditBar { display: none; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 10px 8px 14px; border-radius: 12px; background: #eaf2ff; color: var(--primary); font-size: 13px; font-weight: 700; }
+        #qaCard.editing #qaEditBar { display: flex; }
+        #qaEditBar .qa-edit-msg { flex: 1; }
+        #qaEditBar button { height: 30px; padding: 0 14px; border-radius: 8px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; }
+        #qaEditBar .qa-edit-done { background: var(--primary); color: #fff; }
+        #qaEditBar .qa-edit-cancel { background: #fff; color: var(--text-sub); border: 1px solid var(--card-border); }
+        @keyframes qaJiggle { 0% { transform: rotate(-0.7deg); } 50% { transform: rotate(0.7deg); } 100% { transform: rotate(-0.7deg); } }
+        #qaCard.editing a.qa-chip, #qaCard.editing a.qa-text { cursor: grab; animation: qaJiggle .38s ease-in-out infinite; user-select: none; }
+        #qaCard.editing a.qa-dragging { opacity: .35; animation: none; cursor: grabbing; }
+        @media (prefers-reduced-motion: reduce) { #qaCard.editing a.qa-chip, #qaCard.editing a.qa-text { animation: none; outline: 2px dashed var(--primary); outline-offset: -2px; } }
         .qa-msg { grid-column: 1 / -1; font-size: 13px; color: var(--text-sub); padding: 8px 2px; }
         .qa-swatch { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0; }
         .qa-swatch.active { border-color: var(--text-main); }
@@ -315,6 +326,7 @@
                     </div>
                 </div>
                 <div class="glass-card" id="qaCard">
+                    <div id="qaEditBar"><span class="qa-edit-msg">✋ 버튼을 끌어서 순서를 바꾸세요</span><button type="button" class="qa-edit-cancel" onclick="qaCancelReorder()">취소</button><button type="button" id="qaEditDone" class="qa-edit-done" onclick="qaFinishReorder()">완료</button></div>
                     <div class="qa-section-title">🖥️ 업무시스템</div>
                     <div class="qa-grid" id="qaWorkGrid"><div class="qa-msg">불러오는 중...</div></div>
                     <div class="qa-section-title" style="margin-top:18px;">🏢 보험사 전산</div>
@@ -1863,12 +1875,22 @@
     }
     function isSafeLinkUrl(u) { return /^https?:\/\/[^\s]+$/i.test(u); }
     function isHexColor(c) { return /^#[0-9a-fA-F]{6}$/.test(c); }
+    // 흰 글씨가 읽히도록: 지금까지 검정 글씨가 나오던 '밝은 색'만 살짝 진하게 (나머지 색은 그대로)
+    function hoverFillFor(hex) {
+        const h = isHexColor(hex) ? hex : '#60a5fa';
+        let r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16);
+        for (let i = 0; i < 20 && (0.299 * r + 0.587 * g + 0.114 * b) > 160; i++) { r *= 0.94; g *= 0.94; b *= 0.94; }
+        return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+    }
+    let qaEditing = false;
     function buildQuickTile(cat, it) {
         const cfg = QA_CONFIG[cat];
         const color = isHexColor(it.color) ? it.color : cfg.defaultColor;
         const a = document.createElement('a');
         a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
         a.title = it.name;
+        a.dataset.id = it.id;
+        a.draggable = qaEditing;
         a.style.setProperty('--tile-a', color);
         if (cat === 'insurer') {
             a.className = 'qa-chip';
@@ -1878,7 +1900,7 @@
             a.appendChild(dot); a.appendChild(nm);
         } else {
             a.className = 'qa-text';
-            a.style.setProperty('--tile-fg', readableTextOn(color));   // 마우스를 올리면 색이 채워짐
+            a.style.setProperty('--tile-h', hoverFillFor(color));   // 마우스를 올리면 색이 채워지고 글자는 흰색 (너무 밝은 색은 조금 진하게)
             a.textContent = it.name;
         }
         return a;
@@ -1896,6 +1918,119 @@
         valid.forEach(it => grid.appendChild(buildQuickTile(cat, it)));
         grid.style.flexGrow = Math.max(1, Math.ceil(valid.length / (cat === 'insurer' ? 3 : 2)));   // 줄이 많은 쪽이 더 많은 높이를 가짐 → 버튼 크기가 두 구역에서 비슷해짐
     }
+
+    // ---------- 바로가기 순서 변경: 버튼을 꾹 누르면(약 0.6초) 관리자 비밀번호 확인 후 끌어서 순서 변경 ----------
+    let qaDragEl = null, qaLongTimer = null, qaPressPos = null, qaSuppressClick = false, reorderResolve = null;
+    const QA_LONG_PRESS_MS = 600;
+    const qaOriginalOrder = (cat) => Array.isArray(quickLinks[cat]) ? quickLinks[cat].filter(it => isSafeLinkUrl(it.url)).map(it => String(it.id)) : [];
+    const qaCurrentOrder = (cat) => [...$(QA_CONFIG[cat].gridId).querySelectorAll('a[data-id]')].map(a => a.dataset.id);
+
+    function qaSetEditing(on) {
+        qaEditing = on;
+        $('qaCard').classList.toggle('editing', on);
+        document.querySelectorAll('#qaCard a[data-id]').forEach(a => { a.draggable = on; });
+    }
+    function askAdminForReorder() {
+        return new Promise(resolve => {
+            reorderResolve = resolve;
+            $('reorderPass').value = ''; $('reorderErr').textContent = '';
+            $('reorderOk').disabled = false;
+            $('reorderModal').style.display = 'flex';
+            setTimeout(() => $('reorderPass').focus(), 30);
+        });
+    }
+    function reorderModalClose(ok) {
+        $('reorderModal').style.display = 'none';
+        $('reorderPass').value = '';
+        if (reorderResolve) { const r = reorderResolve; reorderResolve = null; r(ok); }
+    }
+    async function reorderModalSubmit() {
+        const pass = $('reorderPass').value.trim(); if (!pass) return;
+        const btn = $('reorderOk'); btn.disabled = true;
+        try {
+            const d = await postToScript('adminAuth', { adminKey: pass });
+            if (d.status === 'success') { adminKey = pass; reorderModalClose(true); return; }
+            if (d.status === 'locked') {
+                const m = Math.floor(d.remainingSeconds / 60), sec = d.remainingSeconds % 60;
+                $('reorderErr').textContent = `🔒 여러 번 틀려 잠겼습니다. ${m}분 ${sec}초 후 다시 시도해주세요.`;
+            } else {
+                $('reorderErr').textContent = '비밀번호가 올바르지 않습니다.' + (d.attemptsLeft != null ? ` (남은 시도: ${d.attemptsLeft}회)` : '');
+            }
+        } catch (e) {
+            $('reorderErr').textContent = '⚠️ 서버 연결 오류';
+        }
+        btn.disabled = false;
+    }
+    async function qaStartReorder() {
+        if (qaEditing) return;
+        if (!adminKey) { const ok = await askAdminForReorder(); if (!ok) return; }
+        qaSetEditing(true);
+    }
+    function qaCancelReorder() {
+        qaSetEditing(false);
+        renderQuickGrid('insurer'); renderQuickGrid('work');
+    }
+    async function qaFinishReorder() {
+        const btn = $('qaEditDone'); btn.disabled = true; btn.textContent = '저장 중...';
+        try {
+            for (const cat of ['insurer', 'work']) {
+                const before = qaOriginalOrder(cat), after = qaCurrentOrder(cat);
+                if (after.length === 0 || before.join('|') === after.join('|')) continue;
+                const res = await postToScript('reorderQuickLinks', { adminKey, category: cat, ids: after });
+                if (res.status === 'locked') throw new Error('관리자 비밀번호 시도 제한으로 잠겨 있습니다. 잠시 후 다시 시도해주세요.');
+                if (res.error) { if (String(res.error).indexOf('관리자 인증') >= 0) adminKey = ''; throw new Error(res.error); }
+                const pos = new Map(after.map((id, i) => [id, i]));
+                quickLinks[cat] = [...quickLinks[cat]].sort((a, b) => (pos.has(String(a.id)) ? pos.get(String(a.id)) : 9999) - (pos.has(String(b.id)) ? pos.get(String(b.id)) : 9999));
+            }
+            qaSetEditing(false);
+            ['insurer', 'work'].forEach(c => { renderQuickGrid(c); renderQuickAdminList(c); });
+        } catch (e) {
+            alert('순서 저장에 실패했습니다: ' + (e.message || e));
+        } finally {
+            btn.disabled = false; btn.textContent = '완료';
+        }
+    }
+    document.addEventListener('pointerdown', e => {
+        if (qaEditing || e.button !== 0 || !e.target.closest || !e.target.closest('#qaCard a[data-id]')) return;
+        qaPressPos = { x: e.clientX, y: e.clientY };
+        clearTimeout(qaLongTimer);
+        qaLongTimer = setTimeout(() => { qaLongTimer = null; qaSuppressClick = true; qaStartReorder(); }, QA_LONG_PRESS_MS);
+    });
+    document.addEventListener('pointermove', e => {
+        if (qaLongTimer && qaPressPos && Math.hypot(e.clientX - qaPressPos.x, e.clientY - qaPressPos.y) > 8) { clearTimeout(qaLongTimer); qaLongTimer = null; }
+    });
+    ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => {
+        if (qaLongTimer) { clearTimeout(qaLongTimer); qaLongTimer = null; }
+        if (qaSuppressClick) setTimeout(() => { qaSuppressClick = false; }, 150);   // 꾹 누르고 뗄 때 링크가 열리지 않게
+    }));
+    document.addEventListener('click', e => {
+        if (!e.target.closest || !e.target.closest('#qaCard a[data-id]')) return;
+        if (qaEditing || qaSuppressClick) { e.preventDefault(); e.stopPropagation(); qaSuppressClick = false; }
+    }, true);
+    document.addEventListener('dragstart', e => {
+        const t = e.target.closest && e.target.closest('#qaCard a[data-id]'); if (!t) return;
+        if (!qaEditing) { e.preventDefault(); return; }
+        qaDragEl = t; t.classList.add('qa-dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', t.dataset.id); } catch (_) {}
+    });
+    document.addEventListener('dragover', e => {
+        if (!qaDragEl) return;
+        const t = e.target.closest && e.target.closest('#qaCard a[data-id]');
+        if (e.target.closest && e.target.closest('#qaCard')) e.preventDefault();
+        if (!t || t === qaDragEl || t.parentNode !== qaDragEl.parentNode) return;
+        const r = t.getBoundingClientRect();
+        const after = e.clientX > r.left + r.width / 2;
+        if (after ? t.nextSibling === qaDragEl : t.previousSibling === qaDragEl) return;
+        t.parentNode.insertBefore(qaDragEl, after ? t.nextSibling : t);
+    });
+    document.addEventListener('drop', e => { if (qaDragEl) e.preventDefault(); });
+    document.addEventListener('dragend', () => { if (qaDragEl) { qaDragEl.classList.remove('qa-dragging'); qaDragEl = null; } });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if ($('reorderModal').style.display === 'flex') reorderModalClose(false);
+        else if (qaEditing) qaCancelReorder();
+    });
 
     async function fetchQuickLinks(cat) {
         try {
@@ -2183,5 +2318,17 @@
         }
     }
 </script>
+<div id="reorderModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.4); z-index:10001; align-items:center; justify-content:center;">
+    <div class="glass-card" style="width:340px; max-width:90vw; padding:24px;">
+        <div style="font-size:16px; font-weight:700; margin-bottom:6px;">🔒 바로가기 순서 변경</div>
+        <div style="font-size:12px; color:var(--text-sub); margin-bottom:14px;">관리자 비밀번호를 입력해 주세요. 바꾼 순서는 모든 접속자에게 똑같이 적용됩니다.</div>
+        <input type="password" id="reorderPass" placeholder="관리자 비밀번호" autocomplete="off" onkeydown="if(event.key==='Enter') reorderModalSubmit()">
+        <div id="reorderErr" style="min-height:18px; margin-top:8px; font-size:12px; color:red;"></div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn-main" id="reorderOk" style="flex:1;" onclick="reorderModalSubmit()">확인</button>
+            <button type="button" class="tab-btn" style="flex:0 0 auto;" onclick="reorderModalClose(false)">취소</button>
+        </div>
+    </div>
+</div>
 </body>
 </html>
