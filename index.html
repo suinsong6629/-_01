@@ -25,34 +25,42 @@
         .lock-card { background: var(--card-bg); padding: 50px; border-radius: 30px; box-shadow: var(--shadow); text-align: center; width: 100%; max-width: 420px; border: 1px solid var(--card-border); }
         #main-app { display: none; flex-direction: column; gap: 20px; width: 100%; }
         .glass-card { background: var(--card-bg); border-radius: 24px; padding: 25px; box-shadow: var(--shadow); border: 1px solid var(--card-border); min-width: 0; }
-        .qa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
-        .qa-grid-2x2 { grid-template-columns: repeat(2, 1fr); }
-        .qa-tile-logo { padding: 18px 14px; background: #ffffff; }
-        .qa-tile-logo img { width: 82%; height: auto; max-height: 60px; object-fit: contain; display: block; margin: 0 auto; }
-        .qa-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px 8px; border-radius: 20px; background: var(--card-bg); border: 1px solid var(--card-border); text-decoration: none; box-shadow: 0 2px 10px rgba(15,23,42,0.05); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; min-height: 106px; box-sizing: border-box; }
-        .qa-tile:hover { transform: translateY(-4px); box-shadow: 0 14px 28px -8px var(--tile-a); border-color: var(--tile-a); }
-        .qa-tile-text { font-size: 30px; font-weight: 800; color: var(--text-sub); text-align: center; transition: color .18s ease; }
-        .qa-tile:hover .qa-tile-text { color: var(--tile-a); }
-        /* 바로가기 타일: 정사각형, 한 줄에 4개를 오른쪽 빈 공간 없이 꽉 채움
-           (카드가 좁으면 3개 → 2개로 자동 전환해서 글자와 로고가 작아지지 않게 함) */
-        .qa-card { container-type: inline-size; }
-        .qa-grid-2x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        @container (min-width: 330px) { .qa-grid-2x2 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-        @container (min-width: 460px) { .qa-grid-2x2 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-        .qa-grid-2x2 .qa-tile { width: auto; height: auto; aspect-ratio: 1 / 1; min-height: 0; min-width: 0; padding: 8px 6px; gap: 0; }
-        .qa-grid-2x2 .qa-tile-text { line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
-        /* 로고 이미지는 버튼 안쪽을 가득 채움 (정사각형 이미지는 꽉 차고, 가로로 긴 이미지는 가로 폭에 맞춰짐) */
-        .qa-grid-2x2 .qa-tile-logo { position: relative; padding: 0; }
-        .qa-grid-2x2 .qa-tile-logo img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); max-height: none; margin: 0; object-fit: contain; }
+        /* ---------- 홈 화면: 좌(작업 카드) / 우(달력) 2단 구성 ---------- */
+        .home-grid { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+        .home-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .home-left .glass-card, .home-cal { padding: 18px 20px; border-radius: 20px; }
+        .home-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+        .home-left input { margin-bottom: 0; padding: 0 12px; height: 40px; font-size: 13px; border-radius: 10px; }
+        .home-left .btn-main { height: 40px; padding: 0 18px; border-radius: 10px; font-size: 14px; }
+        .home-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
+        .home-left .field label { font-size: 12px; }
+        #searchResultArea { max-height: 300px; overflow-y: auto; }
+        @media (max-width: 960px) { .home-grid { grid-template-columns: 1fr; } }
+        .qa-section-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+        .qa-grid { display: grid; gap: 8px; }
+        #qaInsurerGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        #qaWorkGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .qa-chip { display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-main); font-size: 13px; font-weight: 700; text-decoration: none; min-width: 0; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+        .qa-chip .qa-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--tile-a); flex-shrink: 0; }
+        .qa-chip .qa-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .qa-chip:hover { border-color: var(--tile-a); background: var(--tile-bg); transform: translateY(-1px); }
+        .qa-text { display: flex; align-items: center; justify-content: center; height: 38px; padding: 0 10px; border-radius: 12px; background: var(--surface); color: var(--text-main); font-size: 13px; font-weight: 700; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .18s ease, color .18s ease; }
+        .qa-text:hover { background: var(--tile-a); color: var(--tile-fg); }
         .qa-msg { grid-column: 1 / -1; font-size: 13px; color: var(--text-sub); padding: 8px 2px; }
         .qa-swatch { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0; }
         .qa-swatch.active { border-color: var(--text-main); }
-        .qa-logo-thumb { height: 26px; max-width: 70px; object-fit: contain; background: #fff; border: 1px solid rgba(125,125,125,0.2); border-radius: 6px; padding: 2px 4px; flex-shrink: 0; }
-        @media (max-width: 520px) { .qa-two-cols { grid-template-columns: 1fr; } }
-        .calendar-table { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
-        .calendar-td { height: 90px; vertical-align: top; padding: 8px; border: 1px solid rgba(125,125,125,0.1); border-radius: 10px; background: var(--surface); }
         .day-num { font-weight: 700; font-size: 12px; }
-        .event-bar { height: 20px; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; border-radius: 4px; margin-bottom: 2px; overflow: hidden; white-space: nowrap; border-bottom: 2.5px solid; }
+        /* ---------- 달력: 주(週) 단위로 그리고, 기간 이벤트는 가로로 이어지는 바 하나로 표시 ---------- */
+        .cal-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; font-size: 12px; font-weight: 700; text-align: center; margin-bottom: 6px; }
+        #cal-weeks { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+        .cal-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 6px; flex: 1 1 auto; }
+        .cal-day { grid-row: 1 / -1; border: 1px solid rgba(125,125,125,0.1); border-radius: 10px; background: var(--surface); }
+        .cal-day.blank { background: transparent; border-color: transparent; }
+        .cal-num { grid-row: 1; z-index: 1; padding: 6px 8px 0; font-size: 12px; font-weight: 700; pointer-events: none; }
+        .cal-bar { z-index: 1; height: 20px; margin: 1px 4px; padding: 0 7px; display: flex; align-items: center; border-radius: 5px; font-size: 11px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; line-height: 20px; }
+        .cal-bar.cont-l { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+        .cal-bar.cont-r { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+        .cal-more { z-index: 1; margin: 0 8px; font-size: 11px; font-weight: 700; color: var(--text-sub); line-height: 16px; }
         .today { background: rgba(49, 130, 246, 0.15) !important; outline: 2px solid var(--primary) !important; outline-offset: -2px; }
         input, select { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid rgba(125,125,125,0.2); margin-bottom: 12px; background: var(--surface); color: inherit; outline: none; transition: border-color .15s ease, box-shadow .15s ease; }
         input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(49,130,246,0.15); }
@@ -245,9 +253,15 @@
         </div>
     </div>
     <div id="main-app">
-        <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <div style="display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
             <h1 style="font-size: 26px; color: var(--primary); margin: 0;">수인 관리페이지</h1>
-            <div style="display: flex; align-items: center; gap: 15px;">
+            <div class="tab-nav" style="margin-bottom:0;">
+                <button type="button" class="tab-btn active" id="tabBtnHome" onclick="switchTab('home')">🏠 홈</button>
+                <button type="button" class="tab-btn" id="tabBtnReports" onclick="switchTab('reports')">📊 실적 리포트</button>
+                <button type="button" class="tab-btn" id="tabBtnVacation" onclick="switchTab('vacation')">🏖️ 휴가</button>
+                <button type="button" class="tab-btn" id="tabBtnAdmin" onclick="switchTab('admin')">⚙️ 관리자</button>
+            </div>
+            <div style="margin-left:auto; display: flex; align-items: center; gap: 15px;">
                 <div style="display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700; color:var(--text-sub);">
                     <span id="cur-date"></span>
                     <span id="cur-time" style="font-size:16px; color:var(--primary);"></span>
@@ -257,49 +271,42 @@
                 </button>
             </div>
         </div>
-        <div class="tab-nav">
-            <button type="button" class="tab-btn active" id="tabBtnHome" onclick="switchTab('home')">🏠 홈</button>
-            <button type="button" class="tab-btn" id="tabBtnReports" onclick="switchTab('reports')">📊 실적 리포트</button>
-            <button type="button" class="tab-btn" id="tabBtnVacation" onclick="switchTab('vacation')">🏖️ 휴가</button>
-            <button type="button" class="tab-btn" id="tabBtnAdmin" onclick="switchTab('admin')">⚙️ 관리자</button>
-        </div>
         <div id="tab-home" class="tab-content">
-        <div class="two-cols qa-two-cols">
-            <div class="glass-card">
-                <div style="font-size:18px; font-weight:700; margin-bottom:15px;">👤 마스킹 전송</div>
-                <div style="display:flex; flex-direction:column; gap:12px;">
-                    <div class="field"><label for="cDate">처리 일자</label><input type="date" id="cDate"></div>
-                    <div class="field"><label for="pName">담당 설계사</label><input type="text" id="pName" placeholder="이름 입력"></div>
-                    <div class="field"><label for="uName">계약자 성명</label><input type="text" id="uName" placeholder="이름 입력"></div>
-                    <button class="btn-main" style="width:100%; height:50px; margin-top:2px;" id="process-btn" onclick="startProcess()">📤 전송</button>
+        <div class="home-grid">
+            <div class="home-left">
+                <div class="glass-card">
+                    <div class="home-title">👤 마스킹 전송</div>
+                    <div class="home-form">
+                        <div class="field"><label for="cDate">처리 일자</label><input type="date" id="cDate"></div>
+                        <div class="field"><label for="pName">담당 설계사</label><input type="text" id="pName" placeholder="이름 입력"></div>
+                        <div class="field"><label for="uName">계약자 성명</label><input type="text" id="uName" placeholder="이름 입력"></div>
+                        <button class="btn-main" style="width:100%;" id="process-btn" onclick="startProcess()">📤 전송</button>
+                    </div>
+                    <div id="processStatus" style="text-align:center; margin-top:10px; font-weight:700; font-size:13px;"></div>
                 </div>
-                <div id="processStatus" style="text-align:center; margin-top:12px; font-weight:700; font-size:13px;"></div>
-            </div>
-            <div class="glass-card">
-                <div style="font-size:20px; font-weight:700; margin-bottom:15px;">🔍 통합 고객 조회</div>
-                <div style="display:grid; grid-template-columns: 1fr 100px; gap:12px;"><input type="text" id="searchName" placeholder="성함 입력" onkeypress="if(event.keyCode==13) findCustomer()"><button class="btn-main" onclick="findCustomer()">조회</button></div>
-                <div id="searchStatus" style="margin-top:10px; font-size:14px; color: var(--primary);"></div>
-                <div id="searchResultArea" style="display:none;">
-                    <div id="resultList" style="display:flex; flex-direction:column; gap:10px; margin-top:10px;"></div>
+                <div class="glass-card">
+                    <div class="home-title">🔍 통합 고객 조회</div>
+                    <div style="display:grid; grid-template-columns: 1fr 90px; gap:10px;"><input type="text" id="searchName" placeholder="성함 입력" onkeypress="if(event.keyCode==13) findCustomer()"><button class="btn-main" onclick="findCustomer()">조회</button></div>
+                    <div id="searchStatus" style="margin-top:10px; font-size:14px; color: var(--primary);"></div>
+                    <div id="searchResultArea" style="display:none;">
+                        <div id="resultList" style="display:flex; flex-direction:column; gap:10px; margin-top:10px;"></div>
+                    </div>
+                </div>
+                <div class="glass-card">
+                    <div class="qa-section-title">🏢 보험사 전산</div>
+                    <div class="qa-grid" id="qaInsurerGrid"><div class="qa-msg">불러오는 중...</div></div>
+                    <div class="qa-section-title" style="margin-top:18px;">🖥️ 업무시스템</div>
+                    <div class="qa-grid" id="qaWorkGrid"><div class="qa-msg">불러오는 중...</div></div>
                 </div>
             </div>
-        </div>
-        <div class="two-cols qa-two-cols">
-            <div class="glass-card qa-card">
-                <div style="font-size:18px; font-weight:700; margin-bottom:15px;">🖥️ 업무시스템</div>
-                <div class="qa-grid qa-grid-2x2" id="qaWorkGrid"><div class="qa-msg">불러오는 중...</div></div>
+            <div class="glass-card home-cal" style="display:flex; flex-direction:column;">
+                <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:10px; position:relative;">
+                    <div id="cal-title" style="font-weight: 800; font-size: 16px;"></div>
+                    <button type="button" class="report-refresh-btn" onclick="fetchCalendarEvents()" title="캘린더 새로고침" style="position:absolute; right:0;">🔄</button>
+                </div>
+                <div class="cal-dow"><div style="color:var(--red)">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div style="color:var(--primary)">토</div></div>
+                <div id="cal-weeks"></div>
             </div>
-            <div class="glass-card qa-card">
-                <div style="font-size:18px; font-weight:700; margin-bottom:15px;">🏢 보험사 전산</div>
-                <div class="qa-grid qa-grid-2x2" id="qaInsurerGrid"><div class="qa-msg">불러오는 중...</div></div>
-            </div>
-        </div>
-        <div class="glass-card" style="padding: 18px;">
-            <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px; position:relative;">
-                <div id="cal-title" style="font-weight: 800; font-size: 16px;"></div>
-                <button type="button" class="report-refresh-btn" onclick="fetchCalendarEvents()" title="캘린더 새로고침" style="position:absolute; right:0;">🔄</button>
-            </div>
-            <table class="calendar-table"><thead><tr style="font-size: 11px; height: 25px; text-align: center;"><th style="color:var(--red)">일</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th style="color:var(--primary)">토</th></tr></thead><tbody id="cal-body-content"></tbody></table>
         </div>
 
         </div>
@@ -761,30 +768,80 @@
         drawCal();
     }
 
+    // 배경색에 어울리는 글자색(밝은 색 위에는 어두운 글자, 어두운 색 위에는 흰 글자)
+    function readableTextOn(hex) {
+        const h = isHexColor(hex) ? hex : '#fb7185';
+        const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16);
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#191f28' : '#ffffff';
+    }
+
+    const CAL_MAX_LANES = 4;   // 한 주에 겹쳐 보여줄 이벤트 줄 수 (넘으면 "+n개"로 표시)
+
     function drawCal() {
-        const n = new Date(); const y = n.getFullYear(); const m = n.getMonth(); 
+        const n = new Date(); const y = n.getFullYear(); const m = n.getMonth();
         $('cal-title').innerText = `${y}년 ${m + 1}월`;
+        const pad = (v) => String(v).padStart(2, '0');
+        const ds = (d) => `${y}-${pad(m + 1)}-${pad(d)}`;
         const firstDay = new Date(y, m, 1).getDay(); const lastDate = new Date(y, m + 1, 0).getDate();
-        let html = '<tr>';
 
         const vacEvents = (vacationData && vacationData.allRecords)
             ? vacationData.allRecords.map(r => ({ start: r.start, end: r.end, text: `${r.name} ${r.type === '반차' ? '반차' : '휴가'}`, color: r.color || VACATION_CALENDAR_COLOR }))
             : [];
-        const events = calendarEventsData.concat(vacEvents);
+        const dateOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v));
+        const events = calendarEventsData.concat(vacEvents)
+            .filter(ev => ev && dateOk(ev.start) && dateOk(ev.end))
+            .map(ev => ev.start <= ev.end ? ev : Object.assign({}, ev, { start: ev.end, end: ev.start }));
 
-        for(let i=0; i<firstDay; i++) html += '<td class="calendar-td"></td>';
-        for(let d=1; d<=lastDate; d++) {
-            const curIdx = (firstDay + d - 1) % 7; if (d > 1 && curIdx === 0) html += '</tr><tr>';
-            const dateStr = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-            const isToday = (d === n.getDate() && m === n.getMonth() && y === n.getFullYear()) ? 'today' : '';
-            const dayEvents = events.filter(ev => dateStr >= ev.start && dateStr <= ev.end);
-            const evHtml = dayEvents.map(ev => {
-                const c = ev.color || '#fb7185';
-                return `<div class="event-bar" style="background:${c}26; border-color:${c}; color:${c};">${ev.text}</div>`;
-            }).join('');
-            html += `<td class="calendar-td ${isToday}"><span class="day-num">${d}</span><div style="margin-top:2px;">${evHtml}</div></td>`;
+        const weekCount = Math.ceil((firstDay + lastDate) / 7);
+        let html = '';
+        for (let w = 0; w < weekCount; w++) {
+            // 이 주(週)의 칸마다 날짜(이번 달 밖이면 null)
+            const days = [];
+            for (let c = 0; c < 7; c++) { const d = w * 7 + c - firstDay + 1; days.push(d >= 1 && d <= lastDate ? d : null); }
+            const inCols = days.map((d, c) => d ? c : -1).filter(c => c >= 0);
+            const firstCol = inCols[0], lastCol = inCols[inCols.length - 1];
+
+            // 이번 주에 걸친 이벤트를 "가로 한 줄 바"로 만들기
+            const segs = [];
+            events.forEach(ev => {
+                let c0 = -1, c1 = -1;
+                for (const c of inCols) { const s2 = ds(days[c]); if (s2 >= ev.start && s2 <= ev.end) { if (c0 < 0) c0 = c; c1 = c; } }
+                if (c0 < 0) return;
+                segs.push({ ev, c0, c1, contL: ev.start < ds(days[c0]), contR: ev.end > ds(days[c1]) });
+            });
+            segs.sort((p, q) => (p.c0 - q.c0) || ((q.c1 - q.c0) - (p.c1 - p.c0)) || String(p.ev.start).localeCompare(q.ev.start) || String(p.ev.text).localeCompare(String(q.ev.text)));
+
+            // 줄(lane) 배정: 겹치지 않는 가장 위쪽 줄에 놓기
+            const laneEnd = [];
+            segs.forEach(sg => {
+                let i = 0;
+                while (i < laneEnd.length && laneEnd[i] >= sg.c0) i++;
+                laneEnd[i] = sg.c1; sg.lane = i;
+            });
+            const lanesShown = Math.min(laneEnd.length, CAL_MAX_LANES);
+            const hidden = new Array(7).fill(0), hiddenNames = [[], [], [], [], [], [], []];
+            segs.filter(sg => sg.lane >= CAL_MAX_LANES).forEach(sg => { for (let c = sg.c0; c <= sg.c1; c++) { hidden[c]++; hiddenNames[c].push(sg.ev.text); } });
+            const hasHidden = hidden.some(v => v > 0);
+
+            let cells = '', nums = '', bars = '', more = '';
+            for (let c = 0; c < 7; c++) {
+                const d = days[c];
+                if (!d) { cells += `<div class="cal-day blank" style="grid-column:${c + 1}"></div>`; continue; }
+                const isToday = (d === n.getDate()) ? ' today' : '';
+                const numColor = c === 0 ? 'var(--red)' : c === 6 ? 'var(--primary)' : 'inherit';
+                cells += `<div class="cal-day${isToday}" style="grid-column:${c + 1}"></div>`;
+                nums += `<div class="cal-num" style="grid-column:${c + 1}; color:${numColor};">${d}</div>`;
+                if (hidden[c]) more += `<div class="cal-more" style="grid-column:${c + 1}; grid-row:${CAL_MAX_LANES + 2};" title="${escHtml(hiddenNames[c].join(', '))}">+${hidden[c]}개</div>`;
+            }
+            segs.filter(sg => sg.lane < CAL_MAX_LANES).forEach(sg => {
+                const col = isHexColor(sg.ev.color) ? sg.ev.color : '#fb7185';
+                const range = sg.ev.start === sg.ev.end ? sg.ev.start : `${sg.ev.start} ~ ${sg.ev.end}`;
+                bars += `<div class="cal-bar${sg.contL ? ' cont-l' : ''}${sg.contR ? ' cont-r' : ''}" style="grid-column:${sg.c0 + 1} / ${sg.c1 + 2}; grid-row:${sg.lane + 2}; background:${col}; color:${readableTextOn(col)};" title="${escHtml(sg.ev.text + ' (' + range + ')')}">${escHtml(sg.ev.text)}</div>`;
+            });
+            const minH = Math.max(88, 26 + lanesShown * 22 + (hasHidden ? 18 : 0) + 8);
+            html += `<div class="cal-week" style="min-height:${minH}px; grid-template-rows:26px repeat(${CAL_MAX_LANES}, ${'22px'}) auto 1fr;">${cells}${nums}${bars}${more}</div>`;
         }
-        $('cal-body-content').innerHTML = html + '</tr>';
+        $('cal-weeks').innerHTML = html;
     }
 
     // 공용 클립보드 복사 유틸 (통합 고객 조회 / 설계사 코드 검색 공용)
@@ -1741,44 +1798,35 @@
 
     // ---------------- 바로가기 (보험사 전산 / 업무시스템): 조회는 누구나, 관리는 관리자만 ----------------
     const QA_CONFIG = {
-        insurer: { label: '보험사 전산', icon: '🏢', gridId: 'qaInsurerGrid', cardId: 'adminInsurerCard', hasLogo: true,  defaultColor: '#3182f6', namePh: '예: 삼성화재' },
+        insurer: { label: '보험사 전산', icon: '🏢', gridId: 'qaInsurerGrid', cardId: 'adminInsurerCard', hasLogo: false, defaultColor: '#3182f6', namePh: '예: 삼성화재' },
         work:    { label: '업무시스템', icon: '🖥️', gridId: 'qaWorkGrid',    cardId: 'adminWorkCard',    hasLogo: false, defaultColor: '#60a5fa', namePh: '예: 모홈' }
     };
     const QA_COLOR_PRESETS = ['#fb7185', '#34d399', '#60a5fa', '#c084fc', '#fb923c', '#fbbf24', '#2dd4bf', '#818cf8'];
     const quickLinks = { insurer: null, work: null };   // null=불러오는 중, 'error'=실패, 배열=성공
     const quickColor = { insurer: '#3182f6', work: '#60a5fa' };
-    const quickLogo  = { insurer: '', work: '' };
 
     function escHtml(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
     function isSafeLinkUrl(u) { return /^https?:\/\/[^\s]+$/i.test(u); }
-    function isSafeLogo(l) { return /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(l) || /^image\/[\w.-]+$/.test(l); }
     function isHexColor(c) { return /^#[0-9a-fA-F]{6}$/.test(c); }
-    function quickTileFontSize(name) {
-        const n = String(name).length;
-        return n <= 3 ? 26 : n <= 4 ? 22 : n <= 5 ? 17 : n <= 7 ? 14 : 13;
-    }
-
     function buildQuickTile(cat, it) {
         const cfg = QA_CONFIG[cat];
         const color = isHexColor(it.color) ? it.color : cfg.defaultColor;
         const a = document.createElement('a');
         a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.title = it.name;
         a.style.setProperty('--tile-a', color);
-        if (cfg.hasLogo && it.logo && isSafeLogo(it.logo)) {
-            a.className = 'qa-tile qa-tile-logo';
-            a.title = it.name;
-            const img = document.createElement('img');
-            img.src = it.logo; img.alt = it.name;
-            a.appendChild(img);
+        if (cat === 'insurer') {
+            a.className = 'qa-chip';
+            a.style.setProperty('--tile-bg', color + '1a');   // 마우스를 올리면 옅게 색이 깔림
+            const dot = document.createElement('span'); dot.className = 'qa-dot';
+            const nm = document.createElement('span'); nm.className = 'qa-name'; nm.textContent = it.name;
+            a.appendChild(dot); a.appendChild(nm);
         } else {
-            a.className = 'qa-tile';
-            const sp = document.createElement('span');
-            sp.className = 'qa-tile-text';
-            sp.textContent = it.name;
-            sp.style.fontSize = quickTileFontSize(it.name) + 'px';
-            a.appendChild(sp);
+            a.className = 'qa-text';
+            a.style.setProperty('--tile-fg', readableTextOn(color));   // 마우스를 올리면 색이 채워짐
+            a.textContent = it.name;
         }
         return a;
     }
@@ -1828,15 +1876,8 @@
             <div class="admin-split-form">
                 <div class="field"><label for="${p}-name">이름</label><input type="text" id="${p}-name" maxlength="30" placeholder="${cfg.namePh}"></div>
                 <div class="field"><label for="${p}-url">링크</label><input type="text" id="${p}-url" placeholder="https://..." autocapitalize="none" autocomplete="off" spellcheck="false"></div>
-                ${cfg.hasLogo ? `
                 <div class="field">
-                    <label for="${p}-file">로고 이미지 (선택)</label>
-                    <input type="file" id="${p}-file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="onQuickLogoPick('${cat}', this)">
-                    <div id="${p}-logo-preview"></div>
-                    <div style="font-size:12px; color:var(--text-sub);">이미지를 올리면 자동으로 작게 줄여서 저장합니다. 이미지가 없으면 이름이 글자로 표시됩니다.</div>
-                </div>` : ''}
-                <div class="field">
-                    <label>${cfg.hasLogo ? '마우스를 올렸을 때 강조 색상' : '색상 (마우스를 올리면 이 색으로 바뀝니다)'}</label>
+                    <label>${cat === 'insurer' ? '버튼 색상 (이름 앞의 작은 원에 표시됩니다)' : '색상 (마우스를 올리면 이 색으로 바뀝니다)'}</label>
                     <div id="${p}-swatches" class="ev-swatch-row"></div>
                     <input type="color" id="${p}-color" value="${quickColor[cat]}" class="ev-color-custom" onchange="selectQuickColor('${cat}', this.value)">
                 </div>
@@ -1878,9 +1919,7 @@
             let host = '';
             try { host = new URL(it.url).host; } catch (e) { host = ''; }
             const color = isHexColor(it.color) ? it.color : cfg.defaultColor;
-            const thumb = (cfg.hasLogo && it.logo && isSafeLogo(it.logo))
-                ? `<img class="qa-logo-thumb" src="${escHtml(it.logo)}" alt="">`
-                : `<span class="admin-event-swatch" style="background:${color};"></span>`;
+            const thumb = `<span class="admin-event-swatch" style="background:${color};"></span>`;
             return `
                 <div class="admin-event-row">
                     ${thumb}
@@ -1891,70 +1930,6 @@
                     <button type="button" class="admin-event-del" data-id="${escHtml(it.id)}" data-name="${escHtml(it.name)}" onclick="deleteQuickLinkUI('${cat}', this.dataset.id, this.dataset.name)" title="삭제">🗑️</button>
                 </div>`;
         }).join('');
-    }
-
-    // 선택한 이미지를 작게 줄여서 문자(data URI)로 바꿈 (서버 한도 45,000자보다 여유 있게 40,000자 이하로)
-    function shrinkLogoToDataUri(file) {
-        return new Promise((resolve, reject) => {
-            const url = URL.createObjectURL(file);
-            const img = new Image();
-            img.onload = () => {
-                URL.revokeObjectURL(url);
-                if (!img.naturalWidth || !img.naturalHeight) return reject(new Error('size'));
-                const LIMIT = 40000;
-                const keepAlpha = file.type !== 'image/jpeg';
-                let w = Math.min(img.naturalWidth, 240);
-                for (let i = 0; i < 8; i++) {
-                    const h = Math.max(1, Math.round(img.naturalHeight * w / img.naturalWidth));
-                    const c = document.createElement('canvas'); c.width = w; c.height = h;
-                    const ctx = c.getContext('2d');
-                    let out = '';
-                    if (keepAlpha) {
-                        ctx.drawImage(img, 0, 0, w, h);
-                        out = c.toDataURL('image/png');
-                    }
-                    if (!keepAlpha || out.length > LIMIT) {
-                        // 투명 PNG가 너무 크거나 원래 JPEG면, 흰 배경 JPEG로 저장
-                        ctx.clearRect(0, 0, w, h);
-                        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
-                        ctx.drawImage(img, 0, 0, w, h);
-                        out = c.toDataURL('image/jpeg', 0.85);
-                    }
-                    if (out.length <= LIMIT) return resolve(out);
-                    w = Math.round(w * 0.75);
-                    if (w < 60) break;
-                }
-                reject(new Error('too big'));
-            };
-            img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
-            img.src = url;
-        });
-    }
-
-    async function onQuickLogoPick(cat, input) {
-        const p = 'qa-' + cat;
-        const prev = $(p + '-logo-preview');
-        const status = $(p + '-status');
-        quickLogo[cat] = '';
-        prev.innerHTML = '';
-        status.innerText = '';
-        const file = input.files && input.files[0];
-        if (!file) return;
-        if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
-            status.innerHTML = '<span style="color:var(--red);">png/jpg/webp/gif 이미지만 올릴 수 있습니다.</span>';
-            input.value = '';
-            return;
-        }
-        try {
-            quickLogo[cat] = await shrinkLogoToDataUri(file);
-            const img = document.createElement('img');
-            img.src = quickLogo[cat];
-            img.style.cssText = 'max-height:56px; max-width:180px; object-fit:contain; background:#fff; border:1px solid rgba(125,125,125,0.2); border-radius:8px; padding:6px; margin-top:4px;';
-            prev.appendChild(img);
-        } catch (e) {
-            status.innerHTML = '<span style="color:var(--red);">이미지를 처리하지 못했습니다. 다른 이미지를 사용해주세요.</span>';
-            input.value = '';
-        }
     }
 
     async function addQuickLinkUI(cat) {
@@ -1969,12 +1944,11 @@
         try {
             const res = await postToScript('addQuickLink', {
                 adminKey, category: cat, name, url,
-                logo: cfg.hasLogo ? quickLogo[cat] : '',
+                logo: '',
                 color: quickColor[cat]
             });
             if (res.error) { status.innerHTML = `<span style="color:var(--red);">${escHtml(res.error)}</span>`; return; }
             $(p + '-name').value = ''; $(p + '-url').value = '';
-            if (cfg.hasLogo) { $(p + '-file').value = ''; $(p + '-logo-preview').innerHTML = ''; quickLogo[cat] = ''; }
             status.innerHTML = '<span style="color:var(--primary);">✓ 추가되었습니다</span>';
             await fetchQuickLinks(cat);
         } catch (e) {
