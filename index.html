@@ -83,6 +83,13 @@
         .tab-nav { display: flex; gap: 10px; margin-bottom: 4px; }
         .tab-btn { padding: 10px 20px; border-radius: 14px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-sub); font-weight: 700; font-size: 14px; cursor: pointer; transition: background .15s ease, color .15s ease, transform .15s ease; }
         .tab-btn:hover { background: var(--surface); transform: translateY(-1px); }
+        .tab-btn.tab-icon { width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+        .tab-btn.tab-icon svg { display: block; }
+        .tab-btn.tab-icon { background: transparent; border: none; box-shadow: none; color: #8b95a1; width: 40px; height: 40px; border-radius: 10px; transition: color .15s ease, transform .15s ease; }
+        .tab-btn.tab-icon:hover { background: transparent; color: var(--text-main); transform: translateY(-1px); }
+        .tab-btn.tab-icon.active { background: transparent; color: var(--primary); box-shadow: none; }
+        .tab-btn.tab-icon.active svg { stroke-width: 2.3; }
+        .tab-btn.tab-icon svg { width: 26px; height: 26px; }
         .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 6px 14px -6px rgba(49,130,246,0.5); }
         .admin-sub-nav { flex-wrap: wrap; gap: 8px; }
         /* 관리자 화면 2단: 왼쪽 입력 폼 / 오른쪽 등록 목록 (좁은 화면에서는 위아래로 쌓임) */
@@ -269,10 +276,10 @@
         <div id="appHeader" style="display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
             <h1 style="font-size: 26px; color: var(--primary); margin: 0;">수인 관리페이지</h1>
             <div class="tab-nav" style="margin-bottom:0;">
-                <button type="button" class="tab-btn active" id="tabBtnHome" onclick="switchTab('home')">🏠 홈</button>
-                <button type="button" class="tab-btn" id="tabBtnReports" onclick="switchTab('reports')">📊 실적 리포트</button>
-                <button type="button" class="tab-btn" id="tabBtnVacation" onclick="switchTab('vacation')">🏖️ 휴가</button>
-                <button type="button" class="tab-btn" id="tabBtnAdmin" onclick="switchTab('admin')">⚙️ 관리자</button>
+                <button type="button" class="tab-btn tab-icon active" id="tabBtnHome" onclick="switchTab('home')" title="홈" aria-label="홈"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5a.5.5 0 0 0 .5.5h4v-5.5h4V20h4a.5.5 0 0 0 .5-.5V10"/></svg></button>
+                <button type="button" class="tab-btn tab-icon" id="tabBtnReports" onclick="switchTab('reports')" title="실적 리포트" aria-label="실적 리포트"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><rect x="16" y="8.5" width="4" height="11.5" rx="1"/></svg></button>
+                <button type="button" class="tab-btn tab-icon" id="tabBtnVacation" onclick="switchTab('vacation')" title="휴가" aria-label="휴가"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></button>
+                <button type="button" class="tab-btn tab-icon" id="tabBtnAdmin" onclick="switchTab('admin')" title="관리자" aria-label="관리자"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
             </div>
             <div style="margin-left:auto; display: flex; align-items: center; gap: 15px;">
                 <div style="display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700; color:var(--text-sub);">
