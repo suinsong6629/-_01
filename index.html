@@ -600,6 +600,8 @@
             fetchReportsBundle(),
             fetchAllQuickLinks()
         ]);
+        // 다른 로딩이 모두 끝난 뒤, 마스킹 원본 서식을 뒤에서 미리 준비 (실패해도 조용히 넘어가고, 전송 시 다시 시도)
+        ensureForms().catch(e => console.warn('원본 서식 미리받기 실패(전송 시 다시 시도):', e && e.message));
     }
 
     // 로그인 직후처럼 3개 실적 데이터가 한꺼번에 필요할 때, 개별 요청 3번 대신 통합 요청 1번으로 처리
@@ -1195,32 +1197,105 @@
         return box;
     }
 
+    // ---------------- 마스킹 원본 서식: 미리 받아 두기 + 브라우저에 보관 ----------------
+    // 흐름: (1) 메모리 → (2) 브라우저 저장소(IndexedDB) → (3) 서버에 '파일 정보만' 물어 최신인지 확인
+    //       → 같으면 그대로 사용, 다르거나 없으면 서버에서 통째로 받아 저장. 서버가 옛 버전이면 예전처럼 매번 받음.
+    const FORM_DB_NAME = 'suin-forms';
+    const FORM_STORE = 'forms';
+    const FORM_RECHECK_MS = 5 * 60 * 1000;   // 최신 여부를 확인한 뒤 5분 동안은 서버에 다시 묻지 않음
+    let formCache = null;        // { v1, v2, data1, data2 }
+    let formCheckedAt = 0;
+    let formLoadPromise = null;
+
+    function openFormDb() {
+        return new Promise(resolve => {
+            try {
+                const req = indexedDB.open(FORM_DB_NAME, 1);
+                req.onupgradeneeded = () => req.result.createObjectStore(FORM_STORE);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => resolve(null);
+                req.onblocked = () => resolve(null);
+            } catch (e) { resolve(null); }
+        });
+    }
+    async function formDbGet(key) {
+        const db = await openFormDb(); if (!db) return null;
+        return new Promise(resolve => {
+            try {
+                const r = db.transaction(FORM_STORE, 'readonly').objectStore(FORM_STORE).get(key);
+                r.onsuccess = () => resolve(r.result || null);
+                r.onerror = () => resolve(null);
+            } catch (e) { resolve(null); }
+        });
+    }
+    async function formDbSet(key, val) {
+        const db = await openFormDb(); if (!db) return;
+        try { db.transaction(FORM_STORE, 'readwrite').objectStore(FORM_STORE).put(val, key); } catch (e) { /* 저장 실패해도 동작에는 영향 없음 */ }
+    }
+
+    async function downloadForms() {
+        const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'fetchFiles', key: sessionKey })
+        });
+        const rawText = await res.text();
+        let filesData;
+        try {
+            filesData = JSON.parse(rawText);
+        } catch (parseErr) {
+            console.error('서버 원본 응답(JSON 아님):', rawText);
+            throw new Error('서버 응답이 JSON이 아닙니다. 콘솔에 찍힌 "서버 원본 응답"을 확인하세요. (배포 미갱신 가능성)');
+        }
+        if (!filesData.data1 || !filesData.data2) throw new Error("드라이브 폴더에서 원본 파일을 찾지 못했습니다. 파일명을 확인해주세요.");
+        return filesData;
+    }
+
+    async function loadFormsInner() {
+        if (!formCache) formCache = await formDbGet('current');
+        if (formCache && Date.now() - formCheckedAt < FORM_RECHECK_MS) return formCache;
+
+        let meta = null;
+        try {
+            const m = await postToScript('getFormMeta');
+            if (m && !m.error && m.v1 && m.v2) meta = m;
+        } catch (e) { /* 확인 실패 → 아래에서 새로 받음 */ }
+
+        if (formCache && meta && meta.v1 === formCache.v1 && meta.v2 === formCache.v2) {
+            formCheckedAt = Date.now();
+            return formCache;
+        }
+
+        const d = await downloadForms();
+        formCache = { v1: d.v1 || '', v2: d.v2 || '', data1: d.data1, data2: d.data2 };
+        formCheckedAt = Date.now();
+        if (formCache.v1 && formCache.v2) formDbSet('current', formCache);   // 버전 정보가 있을 때만 보관
+        return formCache;
+    }
+
+    function ensureForms() {
+        if (!formLoadPromise) {
+            formLoadPromise = loadFormsInner().finally(() => { formLoadPromise = null; });
+        }
+        return formLoadPromise;
+    }
+
     async function startProcess() {
         const dVal = $('cDate').value; const uN = $('uName').value.trim(); const pN = $('pName').value.trim();
         if (!dVal || !uN || !pN) return alert("필수 정보가 누락되었습니다.");
-        $('process-btn').disabled = true; $('processStatus').innerText = "🚀 드라이브 파일 불러오는 중...";
+        $('process-btn').disabled = true; $('processStatus').innerText = "🚀 원본 서식 준비 중...";
         try {
             const dt = new Date(dVal);
             const dObj = { y: dt.getFullYear().toString().slice(-2), m: (dt.getMonth()+1).toString(), day: dt.getDate().toString() };
 
-            const res = await fetch(SCRIPT_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ action: 'fetchFiles', key: sessionKey })
-            });
-            const rawText = await res.text();
-            let filesData;
-            try {
-                filesData = JSON.parse(rawText);
-            } catch (parseErr) {
-                console.error('서버 원본 응답(JSON 아님):', rawText);
-                throw new Error('서버 응답이 JSON이 아닙니다. 콘솔에 찍힌 "서버 원본 응답"을 확인하세요. (배포 미갱신 가능성)');
-            }
-            if (!filesData.data1 || !filesData.data2) throw new Error("드라이브 폴더에서 원본 파일을 찾지 못했습니다. 파일명을 확인해주세요.");
+            // 미리 받아 둔 원본 서식을 사용 (없거나 바뀌었을 때만 서버에서 새로 받음)
+            const forms = await ensureForms();
 
             $('processStatus').innerText = "🖊️ 마스킹 처리 중...";
-            const i1 = await renderPdf(filesData.data1, "동", dObj, uN, pN);
-            const i2 = await renderPdf(filesData.data2, "고", dObj, uN, pN);
+            const [i1, i2] = await Promise.all([
+                renderPdf(forms.data1, "동", dObj, uN, pN),
+                renderPdf(forms.data2, "고", dObj, uN, pN)
+            ]);
 
             $('processStatus').innerText = "📤 전송 중...";
             await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'save', key: sessionKey, file1Data: i1, fileName1: `${uN}_동의서.jpg`, file2Data: i2, fileName2: `${uN}_고지의무.jpg` }) });
