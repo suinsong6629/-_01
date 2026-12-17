@@ -31,6 +31,16 @@
         @media (min-width: 961px) { .home-grid { min-height: calc(100vh - 124px); } body { padding-bottom: 20px; } }
         .home-left .glass-card, .home-cal, #custCard { padding: 18px 20px; border-radius: 20px; }
         .home-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+        /* 마스킹 전송 진행바: 남은 부분 없이 차오른 바만 표시, 퍼센트가 바 끝을 따라가고 100%가 되면 초록 체크 */
+        #processArea { height: 26px; margin-top: 14px; display: flex; align-items: center; }
+        .pg-row { width: 100%; display: flex; align-items: center; gap: 8px; }
+        .pg-bar { flex: none; height: 5px; border-radius: 999px; background: #1ee05a; width: 0; transition: width .12s linear; }
+        .pg-slot { flex: none; width: 44px; display: flex; align-items: center; }
+        .pg-pct { font-size: 14px; font-weight: 700; color: #0f7a35; }
+        .pg-check { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #1ee05a; display: flex; align-items: center; justify-content: center; animation: pgPop .35s cubic-bezier(.2,.9,.3,1.3); }
+        .pg-error { width: 100%; text-align: center; font-weight: 700; font-size: 13px; color: #e03131; }
+        @keyframes pgPop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .pg-bar { transition: none; } .pg-check { animation: none; } }
         .home-left input, #custCard input { margin-bottom: 0; padding: 0 12px; height: 40px; font-size: 13px; border-radius: 10px; }
         .home-left .btn-main, #custCard .btn-main { height: 40px; padding: 0 18px; border-radius: 10px; font-size: 14px; }
         .home-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
@@ -321,7 +331,16 @@
                         <div class="field"><label for="uName">계약자 성명</label><input type="text" id="uName" placeholder="이름 입력"></div>
                         <button class="btn-main" style="width:100%;" id="process-btn" onclick="startProcess()">📤 전송</button>
                     </div>
-                    <div id="processStatus" style="text-align:center; margin-top:10px; font-weight:700; font-size:13px;"></div>
+                    <div id="processArea">
+                        <div id="progressRow" class="pg-row" role="progressbar" aria-label="마스킹 전송 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="display:none;">
+                            <div id="pgBar" class="pg-bar"></div>
+                            <div class="pg-slot">
+                                <span id="pgPct" class="pg-pct">0%</span>
+                                <span id="pgCheck" class="pg-check" role="img" aria-label="전송 완료" style="display:none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#064e1f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                            </div>
+                        </div>
+                        <div id="processStatus" class="pg-error"></div>
+                    </div>
                 </div>
                 <div id="custSlotLeft">
                 <div class="glass-card" id="custCard">
@@ -1452,24 +1471,70 @@
     async function startProcess() {
         const dVal = $('cDate').value; const uN = $('uName').value.trim(); const pN = $('pName').value.trim();
         if (!dVal || !uN || !pN) return alert("필수 정보가 누락되었습니다.");
-        $('process-btn').disabled = true; $('processStatus').innerText = "🚀 원본 서식 준비 중...";
+        $('process-btn').disabled = true;
+        pgStart();
         try {
             const dt = new Date(dVal);
             const dObj = { y: dt.getFullYear().toString().slice(-2), m: (dt.getMonth()+1).toString(), day: dt.getDate().toString() };
 
-            // 미리 받아 둔 원본 서식을 사용 (없거나 바뀌었을 때만 서버에서 새로 받음)
+            // 0~15%: 원본 서식 준비 (미리 받아 둔 서식을 사용, 없거나 바뀌었을 때만 서버에서 새로 받음)
+            pgGoto(4, 14);
             const forms = await ensureForms();
 
-            $('processStatus').innerText = "🖊️ 마스킹 처리 중...";
-            const [i1, i2] = await Promise.all([
-                renderPdf(forms.data1, "동", dObj, uN, pN),
-                renderPdf(forms.data2, "고", dObj, uN, pN)
-            ]);
+            // 15~60%: 마스킹 처리 (서식 2장, 한 장이 끝날 때마다 22.5%씩)
+            let pdfDone = 0;
+            pgGoto(15, 59);
+            const onePdf = async (data, type) => { const r = await renderPdf(data, type, dObj, uN, pN); pdfDone++; pgGoto(15 + 22.5 * pdfDone, 59); return r; };
+            const [i1, i2] = await Promise.all([ onePdf(forms.data1, "동"), onePdf(forms.data2, "고") ]);
 
-            $('processStatus').innerText = "📤 전송 중...";
+            // 60~100%: 전송 (서버 응답을 받을 수 없는 방식이라, 요청이 끝날 때까지 94%까지 천천히 올라가다가 끝나면 100%)
+            pgGoto(60, 94);
             await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'save', key: sessionKey, file1Data: i1, fileName1: `${uN}_동의서.jpg`, file2Data: i2, fileName2: `${uN}_고지의무.jpg` }) });
-            $('processStatus').innerText = "✅ 마스킹 및 전송 완료!";
-        } catch (e) { console.error(e); $('processStatus').innerText = "❌ 오류: " + e.message; } finally { $('process-btn').disabled = false; }
+            pgFinish();
+        } catch (e) { console.error(e); pgFail("❌ 오류: " + e.message); } finally { $('process-btn').disabled = false; }
+    }
+
+    // ---------------- 마스킹 전송 진행바 ----------------
+    // pgCur: 화면에 보이는 값, pgTarget: 도달해야 할 값, pgCreepMax: 단계가 끝나기 전까지 천천히 올라갈 수 있는 한계
+    let pgCur = 0, pgTarget = 0, pgCreepMax = 0, pgTimer = null, pgComplete = false;
+    function pgRender(p) {
+        const v = Math.max(0, Math.min(100, p));
+        $('pgBar').style.width = 'calc((100% - 52px) * ' + (v / 100) + ')';
+        $('progressRow').setAttribute('aria-valuenow', String(Math.round(v)));
+        if (v >= 100) { $('pgPct').style.display = 'none'; $('pgCheck').style.display = 'flex'; }
+        else { $('pgCheck').style.display = 'none'; $('pgPct').style.display = ''; $('pgPct').textContent = Math.floor(v) + '%'; }
+    }
+    function pgTick() {
+        if (pgCur >= pgTarget && !pgComplete && pgCur < pgCreepMax) {
+            pgTarget = Math.min(pgCreepMax, pgTarget + Math.max(0.05, (pgCreepMax - pgTarget) * 0.008));   // 단계 진행 중에는 천천히 계속 올라감
+        }
+        if (pgCur < pgTarget) {
+            pgCur = Math.min(pgTarget, pgCur + Math.max(0.5, (pgTarget - pgCur) * 0.15));
+            pgRender(pgCur);
+        }
+        if (pgComplete && pgCur >= 100) { clearInterval(pgTimer); pgTimer = null; }
+    }
+    function pgStart() {
+        if (pgTimer) { clearInterval(pgTimer); pgTimer = null; }
+        pgCur = 0; pgTarget = 0; pgCreepMax = 0; pgComplete = false;
+        $('processStatus').textContent = '';
+        $('processStatus').style.display = 'none';
+        $('progressRow').style.display = 'flex';
+        pgRender(0);
+        pgTimer = setInterval(pgTick, 40);
+    }
+    // target 까지 올리고, 다음 단계가 올 때까지 creepMax 까지 천천히 올라감
+    function pgGoto(target, creepMax) {
+        pgTarget = Math.max(pgTarget, target);
+        pgCreepMax = Math.max(creepMax || 0, pgTarget);
+    }
+    function pgFinish() { pgComplete = true; pgCreepMax = 100; pgTarget = 100; if (!pgTimer) pgTimer = setInterval(pgTick, 40); }
+    function pgFail(msg) {
+        if (pgTimer) { clearInterval(pgTimer); pgTimer = null; }
+        pgComplete = false;
+        $('progressRow').style.display = 'none';
+        $('processStatus').style.display = 'block';
+        $('processStatus').textContent = msg;
     }
 
     function dataURItoUint8Array(dataURI) {
